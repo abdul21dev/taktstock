@@ -1,7 +1,9 @@
 # Taktstock spec v0.1
 
 ## 1. Purpose
+
 A local, single-user app to plan and track my work across tracks (Scout, AWS, German, Career, Fun) with:
+
 - a backlog and a weekly cycle
 - milestone forecasts based on my real pace
 - an assistant that proposes backlog changes from a prompt, which I approve before anything changes
@@ -10,7 +12,8 @@ It's also my first fully agentic project: I write the specs, tests and reviews, 
 
 ## 2. Scope
 
-**In v0.1**
+### In v0.1
+
 - Tracks, stories, milestones, weekly plan
 - Tick off stories, log hours
 - Forecast milestone dates from my actual pace
@@ -20,7 +23,8 @@ It's also my first fully agentic project: I write the specs, tests and reviews, 
 - Import a seed backlog (JSON)
 - Mini eval comparing providers
 
-**Out of v0.1**
+### Out of v0.1
+
 - Login, multiple users, hosting online, mobile app
 - Sync with GitHub Issues (a story can store an issue link)
 - Web browsing or tools for the assistant
@@ -29,19 +33,22 @@ It's also my first fully agentic project: I write the specs, tests and reviews, 
 **Can slip to v0.2 if time runs out:** Weekly review screen, mini eval.
 
 ## 3. Concepts
+
 - **Track:** a stream of work with a weekly hour budget.
 - **Story:** one task that fits a 2–4 hour session, with a clear "done when".
 - **Milestone:** a goal made of stories, possibly across tracks, with a forecast date.
 - **Week:** Saturday to Friday, ending with the Friday review.
 - **Days off:** dates with no work.
 
-**Starting values**
+### Starting values
+
 - Start date: 2026-12-12
 - Days off: 2026-12-15, 2026-12-31, 2027-01-06
 - Weekly budgets: Scout 16 h, AWS 5.5 h, German 4.5 h, Career 0 h (optional, extra), Fun 2.5 h
 - Milestones: "GitHub link presentable", "Scout v1 deployed", "AWS exam passed"
 
 ## 4. Data model
+
 One JSON file, validated with Pydantic on every load and save.
 
 - `settings`: start_date, days_off[], week_start_day, llm settings (section 7)
@@ -53,12 +60,14 @@ One JSON file, validated with Pydantic on every load and save.
 - `change_log[]`: id, timestamp, source (manual / assistant / import), summary, prompt?
 
 ## 5. Storage
+
 - All file access goes through one **repository interface** (load, save, plus methods for each entity). Nothing else touches the file, so it can later be swapped for SQLite or Postgres.
 - **Atomic writes:** write to a temp file, then rename.
 - Keep the **last 10 backups** before each save.
 - An invalid or corrupt file is never overwritten. The app shows an error and points to the latest backup.
 
 ## 6. Screens
+
 1. **This week:** stories planned per track, hours logged vs budget, at most one "in progress" per track.
 2. **Backlog:** per track. Drag to reorder, add / edit / delete, move into this week.
 3. **Story:** details, log hours, mark done.
@@ -70,23 +79,27 @@ One JSON file, validated with Pydantic on every load and save.
 ## 7. Assistant and LLM providers
 
 **Provider interface:** one function, roughly `propose_changes(request, track, stories) → Proposal`, with one adapter per provider.
+
 - **Anthropic adapter:** Haiku 5.5 by default, Sonnet 5.5 selectable. Model IDs live in settings (taken from the Claude docs), not in code.
 - **Ollama adapter:** a recent 7–8B instruct model from the official Ollama library, running on `localhost`.
 - Use structured output (JSON schema) wherever the provider supports it.
 - **The default provider is decided by the mini eval** (section 11), not by assumption. A one-click "ask Claude instead" button is always available.
 
-**Flow**
+### Flow
+
 1. The backend sends: rules, the exact output format, the chosen track's stories, and my request.
 2. The model returns **only a proposal**: stories to add / update / remove.
 3. The proposal is validated with Pydantic. If it's invalid, nothing is saved, the call is logged as `invalid_output`, and I see the error.
 4. I see the diff and approve or reject it. Approved changes are saved and written to `change_log`.
 
-**Rules the proposal must follow (enforced in code, not just in the prompt)**
+### Rules the proposal must follow (enforced in code, not just in the prompt)
+
 - Only touches the chosen track.
 - Never changes or deletes done stories.
 - Every new story has a title, a "done when" and an estimate between 0.5 and 8 hours.
 
-**Guards**
+### Guards
+
 - Monthly spending limit set in the Claude Console (account level).
 - App budgets in settings: daily and monthly USD limits. Before each Claude call, the app adds up `llm_calls` costs and refuses if a limit would be exceeded.
 - Cost is calculated from token counts and a price table in settings (editable when prices change).
@@ -94,6 +107,7 @@ One JSON file, validated with Pydantic on every load and save.
 - Optional limit on calls per day.
 
 ## 8. Forecast logic
+
 - **Pace factor per track** = actual hours ÷ estimated hours over done stories. Use 1.0 until the track has 3 done stories, then use its last 10.
 - **Weekly capacity per track** = average actual hours over the last 3 full weeks. Until 3 weeks of data exist, use the budget.
 - **Daily capacity** = weekly capacity ÷ 7. Days off count as zero.
@@ -101,6 +115,7 @@ One JSON file, validated with Pydantic on every load and save.
 - Calculated on request, never stored.
 
 ## 9. API (backend)
+
 - `GET /state`: everything the frontend needs
 - `POST /stories`, `PATCH /stories/{id}`, `DELETE /stories/{id}`
 - `POST /stories/{id}/time-logs`
@@ -111,6 +126,7 @@ One JSON file, validated with Pydantic on every load and save.
 - `PATCH /settings`
 
 ## 10. Security
+
 - The backend listens on `127.0.0.1` only. CORS allows only the local frontend.
 - The API key lives in `.env` on the backend, never in the browser, never in git.
 - All input is validated. Model output is treated as data, never executed and never rendered as HTML.
@@ -122,20 +138,23 @@ One JSON file, validated with Pydantic on every load and save.
 
 ## 11. Tests and eval
 
-**Tests**
+### Tests
+
 - **Forecast:** fixed inputs → expected dates, including days off and pace factors. *I write these test cases myself.*
 - **Storage:** load, save, atomic write, backup rotation, corrupt file rejected. *I write these test cases myself.*
 - **Proposals:** a valid one applies correctly, an invalid one is rejected, done stories are protected, other tracks are untouched.
 - **Guards:** budget refusal, timeout handling.
 - **API:** main endpoints.
 
-**Mini eval**
+### Mini eval
+
 - 10 typical requests (for example "restructure German around 21 model exams").
 - Run on Haiku 5.5, Sonnet 5.5 and the local model.
 - Scored on: valid JSON, rules followed, sensible stories, sensible estimates, latency and cost.
 - Results go in `docs/eval-results.md` and decide the default provider.
 
 ## 12. Stack and repo
+
 - **Backend:** Python, FastAPI, Pydantic, Anthropic SDK, Ollama client, pytest. Tooling: uv, ruff, mypy.
 - **Frontend:** React + TypeScript with Vite, ESLint.
 - **Repo:**
@@ -148,6 +167,7 @@ One JSON file, validated with Pydantic on every load and save.
   - `CLAUDE.md`, `.github/workflows/`
 
 ## 13. Build order (one issue = one branch = one PR)
+
 1. Scaffold + CI (lint, types, tests, audits, gitleaks, Dependabot)
 2. Data models + JSON repository (my storage tests first)
 3. Forecast logic (my test cases first)
@@ -161,6 +181,7 @@ One JSON file, validated with Pydantic on every load and save.
 11. (If time allows) Weekly review screen
 
 ## 14. v0.1 is done when
+
 - I can import the seed backlog, plan a week, log hours and tick off stories.
 - Milestone dates change when I log real hours.
 - I can ask the assistant (local or Claude) to restructure a track, see the diff and approve it.
