@@ -15,22 +15,20 @@ It's also my first fully agentic project: I write the specs, tests and reviews, 
 ### In v0.1
 
 - Tracks, stories, milestones, weekly plan
-- Tick off stories, log hours
-- Forecast milestone dates from my actual pace
+- Tick off stories, log hours with an incremental start and stop button
 - Assistant: prompt → proposal → diff → approve → applied
-- Two LLM providers: Claude (API) and a local model (Ollama)
+- Undo button (backups allow manual restore before last prompted updates)
+- Connect to an LLM provider: Claude (API)
 - Spending and safety guards for LLM calls
 - Import a seed backlog (JSON)
-- Mini eval comparing providers
 
 ### Out of v0.1
 
-- Login, multiple users, hosting online, mobile app
-- Sync with GitHub Issues (a story can store an issue link)
-- Web browsing or tools for the assistant
-- Undo button (backups allow manual restore)
-
-**Can slip to v0.2 if time runs out:** Weekly review screen, mini eval.
+- Mini eval comparing providers
+- Forecast milestone dates from my actual pace
+- Suggest daily hours allocation for each track according to preferred milestone dates
+- Weekly review screen
+- choose a local model (Ollama) if found
 
 ## 3. Concepts
 
