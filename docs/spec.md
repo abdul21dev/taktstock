@@ -12,7 +12,7 @@ It's also my first fully agentic project: I write the specs, tests and reviews, 
 
 ## 2. Scope
 
-### In v0.1
+### v0.1
 
 - Tracks, stories, milestones, weekly plan
 - Tick off stories, log hours with an incremental start and stop button
@@ -22,7 +22,7 @@ It's also my first fully agentic project: I write the specs, tests and reviews, 
 - Spending and safety guards for LLM calls
 - Import a seed backlog (JSON)
 
-### Out of v0.1
+### v0.2
 
 - Mini eval comparing providers
 - Forecast milestone dates from my actual pace
@@ -99,7 +99,8 @@ b. expandable items for more details
 
 - Only touches the chosen track.
 - Never changes or deletes done stories.
-- Every new story has a title, a "done when" and an estimate between 0.5 and 8 hours.
+- Every new story has a title, a "done when" and an estimate between 0.5 and 6 hours.
+- If a story needs more time than 6 hours, it is broken down to two stories.
 
 ### Guards
 
