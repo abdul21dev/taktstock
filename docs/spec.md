@@ -40,8 +40,8 @@ It's also my first fully agentic project: I write the specs, tests and reviews, 
 
 ### Starting values
 
-- Start date: 2026-12-12
-- Days off: 2026-12-15, 2026-12-31, 2027-01-06
+- Start date: 2026-12-26
+- Days off: 2026-12-31, 2027-01-06
 - Weekly budgets: Scout 16 h, AWS 5.5 h, German 4.5 h, Career 0 h (optional, extra), Fun 2.5 h
 - Milestones: "GitHub link presentable", "Scout v1 deployed", "AWS exam passed"
 
@@ -66,13 +66,18 @@ One JSON file, validated with Pydantic on every load and save.
 
 ## 6. Screens
 
-1. **This week:** stories planned per track, hours logged vs budget, at most one "in progress" per track.
-2. **Backlog:** per track. Drag to reorder, add / edit / delete, move into this week.
-3. **Story:** details, log hours, mark done.
-4. **Milestones:** progress, forecast date, and "on track / at risk" against the target date.
-5. **Assistant:** pick a track and a provider, type a request, see the proposed diff (added / changed / removed), approve or reject.
-6. **Weekly review:** last week's done stories and hours, pace per track, unfinished stories to carry over.
-7. **Settings:** budgets, days off, LLM provider and models, spending limits, LLM usage summary.
+a. full screens
+
+  1. **This week:** stories planned per track, hours logged vs budget, at most one "in progress" per track.
+  2. **Backlog:** per track. Drag to reorder, add / edit / delete, move into this week.
+  3. **Assistant:** pick a track and a provider, type a request, see the proposed diff (added / changed / removed), approve or reject.
+  4. **Weekly review:** last week's done stories and hours, pace per track, unfinished stories to carry over.
+  5. **Settings:** budgets, days off, LLM provider and models, spending limits, LLM usage summary.
+
+b. expandable items for more details
+  
+  1. **Story:** details, log hours, mark done.
+  2. **Milestones:** progress, forecast date, and "on track / at risk" against the target date.
 
 ## 7. Assistant and LLM providers
 
