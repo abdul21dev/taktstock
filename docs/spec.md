@@ -16,8 +16,18 @@ It's also my first fully agentic project: I write the specs, tests and reviews, 
 
 - Tracks, stories, milestones, weekly plan
 - Tick off stories, log hours with an incremental start and stop button
+  - Each start/stop adds a new log, and a story's hours are the sum of its logs.
+  - A session crossing midnight counts towards its start date.
+  - Keep manual entry for corrections and forgotten timers.
+  - Forecast milestone dates from my actual pace.
 - Assistant: prompt → proposal → diff → approve → applied
 - Undo button (backups allow manual restore before last prompted updates)
+  - Undo covers only the last approved assistant change.
+  - On apply, store the previous versions of the affected stories in the change_log entry.
+  POST /assistant/undo restores only those stories
+    and logs the undo and the undo button becomes inactive until new changes has been made.
+  If an affected story has changed or gained time logs since, return 409 and change nothing.
+  Keep file backups for manual disaster recovery.
 - Connect to an LLM provider: Claude (API)
 - Spending and safety guards for LLM calls
 - Import a seed backlog (JSON)
@@ -25,10 +35,15 @@ It's also my first fully agentic project: I write the specs, tests and reviews, 
 ### v0.2
 
 - Mini eval comparing providers
-- Forecast milestone dates from my actual pace
-- Suggest daily hours allocation for each track according to preferred milestone dates
+- Suggest daily hours per track to meet each milestone's `target_date`
 - Weekly review screen
-- choose a local model (Ollama) if found
+- Choose a local model (Ollama) if one is installed
+
+### Out of scope
+
+- Login, multiple users, hosting online, mobile app
+- Sync with GitHub Issues (a story can store an issue link)
+- Web browsing or tools for the assistant
 
 ## 3. Concepts
 
@@ -51,11 +66,12 @@ One JSON file, validated with Pydantic on every load and save.
 
 - `settings`: start_date, days_off[], week_start_day, llm settings (section 7)
 - `tracks[]`: id, name, weekly_budget_hours, color
-- `stories[]`: id, track_id, title, done_when, estimate_hours, status (backlog / this_week / in_progress / done), order, milestone_id?, issue_url?, created_at, started_at?, done_at?
-- `time_logs[]`: id, story_id, date, hours, note?
+- `stories[]`: id, track_id, title, done_when, estimate_hours, status (backlog / planned_week / in_progress / done), order, milestone_id?, issue_url?, created_at, started_at?, done_at?
+- `time_logs[]`: id, story_id, date, note?
 - `milestones[]`: id, name, description, target_date?
 - `llm_calls[]`: id, timestamp, provider, model, input_tokens, output_tokens, latency_ms, cost_estimate_usd, status (ok / invalid_output / refused_budget / timeout / error)
 - `change_log[]`: id, timestamp, source (manual / assistant / import), summary, prompt?
+- `active_timer`: story_id, started_at | null
 
 ## 5. Storage
 
@@ -66,18 +82,18 @@ One JSON file, validated with Pydantic on every load and save.
 
 ## 6. Screens
 
-a. full screens
+### Full screens
 
-  1. **This week:** stories planned per track, hours logged vs budget, at most one "in progress" per track.
-  2. **Backlog:** per track. Drag to reorder, add / edit / delete, move into this week.
-  3. **Assistant:** pick a track and a provider, type a request, see the proposed diff (added / changed / removed), approve or reject.
-  4. **Weekly review:** last week's done stories and hours, pace per track, unfinished stories to carry over.
-  5. **Settings:** budgets, days off, LLM provider and models, spending limits, LLM usage summary.
+1. **This week:** stories planned per track, hours logged vs budget, at most one "in progress" per track.
+2. **Backlog:** per track. Drag to reorder, add / edit / delete, move into this week.
+3. **Assistant:** pick a track and a model (from v0.2 also a provider), type a request, see the proposed diff (added / changed / removed), approve or reject. Undo the last approved change.
+4. **Weekly review (v0.2):** last week's done stories and hours, pace per track, unfinished stories to carry over.
+5. **Settings:** budgets, days off, LLM provider and models, spending limits, LLM usage summary.
 
-b. expandable items for more details
-  
-  1. **Story:** details, log hours, mark done.
-  2. **Milestones:** progress, forecast date, and "on track / at risk" against the target date.
+### Expandable items
+
+1. **Story** (opens from This week and Backlog): details, start / stop timer, log hours manually, mark done.
+2. **Milestones** (opens from This week): progress and target date. From v0.2 also forecast date and "on track / at risk".
 
 ## 7. Assistant and LLM providers
 
@@ -87,6 +103,7 @@ b. expandable items for more details
 - **Ollama adapter:** a recent 7–8B instruct model from the official Ollama library, running on `localhost`.
 - Use structured output (JSON schema) wherever the provider supports it.
 - **The default provider is decided by the mini eval** (section 11), not by assumption. A one-click "ask Claude instead" button is always available.
+- Until the mini eval has run, the default is Claude Haiku 5.5. From v0.2, the eval decides
 
 ### Flow
 
@@ -99,8 +116,8 @@ b. expandable items for more details
 
 - Only touches the chosen track.
 - Never changes or deletes done stories.
-- Every new story has a title, a "done when" and an estimate between 0.5 and 6 hours.
-- If a story needs more time than 6 hours, it is broken down to two stories.
+- Every added or updated story has a title, a "done when" and an estimate between 0.5 and 6 hours. Otherwise the proposal is rejected as `invalid_output`.
+- The prompt tells the model to split work over 6 hours into two or more stories, each within the limit.
 
 ### Guards
 
@@ -117,14 +134,17 @@ b. expandable items for more details
 - **Daily capacity** = weekly capacity ÷ 7. Days off count as zero.
 - **Milestone forecast:** for each track with stories in the milestone, remaining estimate × pace factor ÷ daily capacity = working days needed, counted forward from today, skipping days off. The milestone date is the latest of these.
 - Calculated on request, never stored.
+- if capacity is 0 and work remains, return no date and show "no forecast: no capacity". Leave done stories without logged hours out of the pace factor. Add both to the forecast test cases.
 
 ## 9. API (backend)
 
 - `GET /state`: everything the frontend needs
 - `POST /stories`, `PATCH /stories/{id}`, `DELETE /stories/{id}`
 - `POST /stories/{id}/time-logs`
+- `POST /stories/{id}/timer/start`
+- `POST /timer/stop`
 - `GET /forecast`
-- `POST /assistant/propose`, `POST /assistant/apply`
+- `POST /assistant/propose`, `POST /assistant/apply`,`POST /assistant/undo`
 - `POST /import`: seed backlog
 - `GET /llm-usage`: totals per day and month
 - `PATCH /settings`
